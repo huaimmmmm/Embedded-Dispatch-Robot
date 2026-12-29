@@ -1,0 +1,39 @@
+#!/bin/sh
+# Boot entry only. Wi-Fi provisioning logic lives in the C program.
+
+PIDFILE=/run/ble_wifi_autostart.pid
+LOGFILE=/root/ble-wifi-autostart.log
+PROGRAM=/root/ble_provisioner
+
+start_service() {
+    if [ ! -x "$PROGRAM" ]; then
+        echo "BLE provisioning program is missing: $PROGRAM" >&2
+        return 1
+    fi
+    if [ -r "$PIDFILE" ]; then
+        old_pid=$(cat "$PIDFILE")
+        if kill -0 "$old_pid" 2>/dev/null; then
+            echo "BLE provisioning already running (PID $old_pid)"
+            return 0
+        fi
+    fi
+    umask 077
+    "$PROGRAM" --auto >> "$LOGFILE" 2>&1 &
+    echo $! > "$PIDFILE"
+    echo "BLE provisioning started (PID $!)"
+}
+
+stop_service() {
+    if [ -r "$PIDFILE" ]; then
+        old_pid=$(cat "$PIDFILE")
+        kill "$old_pid" 2>/dev/null || true
+        rm -f "$PIDFILE"
+    fi
+}
+
+case "$1" in
+    start) start_service ;;
+    stop) stop_service ;;
+    restart) stop_service; start_service ;;
+    *) echo "Usage: $0 {start|stop|restart}" >&2; exit 2 ;;
+esac

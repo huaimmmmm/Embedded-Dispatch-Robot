@@ -1,0 +1,4 @@
+* text=auto
+*.png binary
+linux/scripts/* text eol=lf
+Makefile text eol=lf
